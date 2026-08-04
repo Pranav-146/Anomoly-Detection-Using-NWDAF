@@ -157,10 +157,10 @@ func migrateNwdafExposureSubsTargetType(db *sql.DB) error {
 // to keep their singletons in the exclusion list below.
 func dataTablesToWipe(db *sql.DB) ([]string, error) {
 	exclude := map[string]bool{
-		"network_config":      true,
-		"infra_config":        true,
-		"n3iwf_config":        true,
-		"sqlite_sequence":     true,
+		"network_config":  true,
+		"infra_config":    true,
+		"n3iwf_config":    true,
+		"sqlite_sequence": true,
 		// security_algorithms is the deployment-wide NEA/NIA catalog
 		// (TS 33.501 §5.11) — set once at install time, never varies
 		// per test. AMF.InitContextFromDB rejects an empty catalog
@@ -306,6 +306,18 @@ func applyColumnAdditions(db *sql.DB) error {
 	// SweepBlockedIPs() removes the rows on a tick.
 	if err := ensureColumn(db, "security_blocked_ips", "expires_at",
 		"expires_at TEXT"); err != nil {
+		return err
+	}
+	// origin and cell_id on nwdaf_data_points — nullable metadata for
+	// the source network function and serving cell associated with an
+	// ingest event. Existing DBs gain these columns on startup without
+	// changing already-ingested rows.
+	if err := ensureColumn(db, "nwdaf_data_points", "origin",
+		"origin TEXT"); err != nil {
+		return err
+	}
+	if err := ensureColumn(db, "nwdaf_data_points", "cell_id",
+		"cell_id TEXT"); err != nil {
 		return err
 	}
 	return nil

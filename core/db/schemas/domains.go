@@ -87,7 +87,6 @@ var EasDDL = []string{
 
 	`CREATE INDEX IF NOT EXISTS idx_eas_dns_entries_eas_id ON eas_dns_entries(eas_id)`,
 	`CREATE INDEX IF NOT EXISTS idx_eas_discovery_log_selected_eas_id ON eas_discovery_log(selected_eas_id)`,
-
 }
 
 var IsacDDL = []string{
@@ -142,7 +141,6 @@ var IsacDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_isac_sub_consumer ON isac_subscriptions(consumer_id)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_isac_sub_session ON isac_subscriptions(session_id)`,
-
 }
 
 var RangingDDL = []string{
@@ -204,7 +202,6 @@ var RangingDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_ranging_log_sess ON ranging_results_log(session_id)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_ranging_log_ts ON ranging_results_log(timestamp)`,
-
 }
 
 var TsnDDL = []string{
@@ -260,7 +257,6 @@ var TsnDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_tsn_stream_bridge ON tsn_streams(bridge_id)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_tsn_gate_stream ON tsn_gate_schedules(stream_id)`,
-
 }
 
 var ResilienceDDL = []string{
@@ -312,7 +308,6 @@ var ResilienceDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_res_failover_nf ON resilience_failover_log(nf_type)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_res_snap_nf ON resilience_state_snapshots(nf_type)`,
-
 }
 
 var RoamingDDL = []string{
@@ -375,7 +370,6 @@ var RoamingDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_roam_cdr_imsi ON roaming_cdrs(imsi)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_roam_cdr_exported ON roaming_cdrs(exported)`,
-
 }
 
 var IotDDL = []string{
@@ -518,7 +512,6 @@ var IotDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_nidd_log_status ON nidd_data_log(status)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_iot_inv_reader ON iot_inventory_events(reader_id)`,
-
 }
 
 var MusimDDL = []string{
@@ -572,7 +565,6 @@ var MusimDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_musim_pg_dev ON musim_paging_log(device_id)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_musim_pg_ts ON musim_paging_log(created_at)`,
-
 }
 
 var N26DDL = []string{
@@ -591,7 +583,6 @@ var N26DDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_n26_ho_imsi ON n26_handover_log(imsi)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_n26_ho_ts ON n26_handover_log(timestamp)`,
-
 }
 
 var NsacfDDL = []string{
@@ -650,7 +641,6 @@ var NsacfDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_nsacf_mbr_imsi ON nsacf_ue_slice_mbr(imsi)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_nsacf_mbr_slice ON nsacf_ue_slice_mbr(sst, sd)`,
-
 }
 
 var NwdafDDL = []string{
@@ -659,6 +649,8 @@ var NwdafDDL = []string{
       source_nf       TEXT NOT NULL,
       analytics_id    TEXT NOT NULL,
       imsi            TEXT,
+      origin          TEXT,
+      cell_id         TEXT,
       dnn             TEXT,
       sst             TEXT,
       data_json       TEXT NOT NULL,
@@ -700,7 +692,6 @@ var NwdafDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_nwdaf_an_aid ON nwdaf_analytics(analytics_id)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_nwdaf_sub_aid ON nwdaf_subscriptions(analytics_id)`,
-
 }
 
 var ExposureDDL = []string{
@@ -772,7 +763,6 @@ var ExposureDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_nwdaf_exp_log_ts ON nwdaf_exposure_log(created_at)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_nwdaf_exposure_log_consumer_id ON nwdaf_exposure_log(consumer_id)`,
-
 }
 
 var UrspDDL = []string{
@@ -816,7 +806,6 @@ var UrspDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_ursp_td_rule ON ursp_traffic_descriptors(rule_id)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_ursp_rd_rule ON ursp_route_descriptors(rule_id)`,
-
 }
 
 var SmsfDDL = []string{
@@ -857,7 +846,6 @@ var SmsfDDL = []string{
 
 	`CREATE INDEX IF NOT EXISTS idx_sms_routing_pattern
       ON sms_routing(msisdn_pattern)`,
-
 }
 
 var AiDDL = []string{
@@ -897,7 +885,6 @@ var AiDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_ai_conv_session ON ai_conversations(session_id)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_ai_conv_ts ON ai_conversations(timestamp)`,
-
 }
 
 var TraceDDL = []string{
@@ -1004,7 +991,6 @@ var DrDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_dr_ues_decl ON disaster_roaming_ues(declaration_id)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_dr_log_ts ON disaster_roaming_log(created_at)`,
-
 }
 
 var EmergencyDDL = []string{
@@ -1041,7 +1027,6 @@ var EmergencyDDL = []string{
     )`,
 
 	`CREATE INDEX IF NOT EXISTS idx_emerg_sess_status ON emergency_sessions(status)`,
-
 }
 
 var IopsDDL = []string{
@@ -1099,7 +1084,6 @@ var IopsDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_iops_sessions_gnb ON iops_local_sessions(gnb_id)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_iops_sessions_status ON iops_local_sessions(status)`,
-
 }
 
 var MbsDDL = []string{
@@ -1157,7 +1141,6 @@ var MbsDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_mbs_content_session ON mbs_content_log(session_id)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_mbs_sessions_area_id ON mbs_sessions(area_id)`,
-
 }
 
 var PwsDDL = []string{
@@ -1202,7 +1185,6 @@ var PwsDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_pws_delivery_alert ON pws_delivery_log(alert_id)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_pws_delivery_gnb ON pws_delivery_log(gnb_id)`,
-
 }
 
 var RacsDDL = []string{
@@ -1238,7 +1220,6 @@ var RacsDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_racs_log_imsi ON racs_access_log(imsi)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_racs_log_ts ON racs_access_log(created_at)`,
-
 }
 
 var DpiDDL = []string{
@@ -1286,7 +1267,6 @@ var DpiDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_dpi_det_imsi ON dpi_detection_log(imsi)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_dpi_det_app ON dpi_detection_log(app_id)`,
-
 }
 
 var LiDDL = []string{
@@ -1348,7 +1328,6 @@ var LiDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_li_iri_ts ON li_iri_events(timestamp)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_li_audit_ts ON li_audit_log(timestamp)`,
-
 }
 
 var NpnDDL = []string{
@@ -1408,7 +1387,6 @@ var NpnDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_npn_alog_imsi ON npn_access_log(imsi)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_npn_alog_ts ON npn_access_log(created_at)`,
-
 }
 
 var RanSharingDDL = []string{
@@ -1450,7 +1428,6 @@ var RanSharingDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_rs_usage_agreement ON ran_sharing_usage_log(agreement_id)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_rs_usage_ts ON ran_sharing_usage_log(timestamp)`,
-
 }
 
 var EsimDDL = []string{
@@ -1525,7 +1502,6 @@ var EsimDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_esim_notif_iccid ON esim_notifications(iccid)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_esim_euicc_current_iccid ON esim_euicc(current_iccid)`,
-
 }
 
 var McxDDL = []string{
@@ -1627,7 +1603,6 @@ var McxDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_mcx_floor_call ON mcx_floor_history(call_id)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_nsacf_log_action ON nsacf_admission_log(action)`,
-
 }
 
 var NsaasDDL = []string{
@@ -1686,7 +1661,6 @@ var NsaasDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_nsaas_slices_tenant_id ON nsaas_slices(tenant_id)`,
 	`CREATE INDEX IF NOT EXISTS idx_nsaas_slices_template_id ON nsaas_slices(template_id)`,
 	`CREATE INDEX IF NOT EXISTS idx_nsaas_sla_slice_id ON nsaas_sla(slice_id)`,
-
 }
 
 var PinDDL = []string{
@@ -1733,7 +1707,6 @@ var PinDDL = []string{
 
 	`CREATE INDEX IF NOT EXISTS idx_pin_elements_pin_id ON pin_elements(pin_id)`,
 	`CREATE INDEX IF NOT EXISTS idx_pin_data_log_pin_id ON pin_data_log(pin_id)`,
-
 }
 
 var ProseDDL = []string{
@@ -1781,7 +1754,6 @@ var ProseDDL = []string{
     )`,
 
 	`CREATE INDEX IF NOT EXISTS idx_prose_discovery_filters_app_id ON prose_discovery_filters(app_id)`,
-
 }
 
 var SealDDL = []string{
@@ -1843,7 +1815,6 @@ var SealDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_seal_cfg_target ON seal_configs(target_type, target_id)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_seal_val_imsi ON seal_val_users(imsi)`,
-
 }
 
 var SsDDL = []string{
@@ -1863,7 +1834,6 @@ var SsDDL = []string{
 	`CREATE INDEX IF NOT EXISTS idx_ss_imsi ON supplementary_services(imsi)`,
 
 	`CREATE INDEX IF NOT EXISTS idx_ss_type ON supplementary_services(service_type)`,
-
 }
 
 var UasDDL = []string{
@@ -1933,7 +1903,6 @@ var UasDDL = []string{
 
 	`CREATE INDEX IF NOT EXISTS idx_uas_positions_uav_id ON uas_positions(uav_id)`,
 	`CREATE INDEX IF NOT EXISTS idx_uas_c2_sessions_uav_id ON uas_c2_sessions(uav_id)`,
-
 }
 
 var UssdDDL = []string{

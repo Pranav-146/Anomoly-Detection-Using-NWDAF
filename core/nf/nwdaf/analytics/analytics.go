@@ -55,6 +55,8 @@ type DataPoint struct {
 	SourceNF    string  `json:"source_nf"`
 	AnalyticsID string  `json:"analytics_id"`
 	IMSI        string  `json:"imsi,omitempty"`
+	Origin      string  `json:"origin,omitempty"`
+	CellID      string  `json:"cell_id,omitempty"`
 	DNN         string  `json:"dnn,omitempty"`
 	DataJSON    string  `json:"data_json"`
 	CollectedAt float64 `json:"collected_at"`
@@ -321,8 +323,8 @@ func computeUECommunication(dataPoints []DataPoint) AnalyticsResult {
 	latest := sessionData[len(sessionData)-1]
 	result := map[string]any{
 		"total_active_sessions": latest["total_sessions"],
-		"sessions_by_dnn":      latest["sessions_by_dnn"],
-		"ip_pool_usage":        latest["ip_pool_usage"],
+		"sessions_by_dnn":       latest["sessions_by_dnn"],
+		"ip_pool_usage":         latest["ip_pool_usage"],
 	}
 	return AnalyticsResult{Result: result, Confidence: 0.8}
 }

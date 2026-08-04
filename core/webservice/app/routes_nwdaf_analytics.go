@@ -243,13 +243,30 @@ func (s *Server) registerNWDAFAnalyticsRoutes() {
 		if rows == nil {
 			rows = []map[string]any{}
 		}
+		exportRows := make([]map[string]any, 0, len(rows))
+		for _, row := range rows {
+			if row == nil {
+				continue
+			}
+			outRow := make(map[string]any, len(row)+2)
+			for k, v := range row {
+				outRow[k] = v
+			}
+			if _, ok := outRow["origin"]; !ok {
+				outRow["origin"] = nil
+			}
+			if _, ok := outRow["cell_id"]; !ok {
+				outRow["cell_id"] = nil
+			}
+			exportRows = append(exportRows, outRow)
+		}
 		jsonReply(w, map[string]any{
 			"ok":           true,
 			"analytics_id": id,
 			"imsi":         imsi,
 			"since_unix":   since,
 			"limit":        limit,
-			"rows":         rows,
+			"rows":         exportRows,
 		})
 	})
 

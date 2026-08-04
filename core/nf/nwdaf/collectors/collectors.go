@@ -24,6 +24,7 @@ import (
 	"encoding/json"
 	"time"
 
+	"github.com/mmt/mmt-studio-core/nf/attribution"
 	"github.com/mmt/mmt-studio-core/nf/nwdaf/analytics"
 	"github.com/mmt/mmt-studio-core/oam/logger"
 	"github.com/mmt/mmt-studio-core/oam/pm"
@@ -74,12 +75,28 @@ func CollectAMFData() []analytics.DataPoint {
 			"connected":  0,
 			"idle":       0,
 		})
-		points = append(points, analytics.DataPoint{
-			SourceNF:    "AMF",
-			AnalyticsID: analytics.AnalyticsUEMobility,
-			DataJSON:    string(data),
-			CollectedAt: now,
-		})
+		for supi, record := range attribution.Snapshot() {
+			if record == nil {
+				continue
+			}
+			points = append(points, analytics.DataPoint{
+				SourceNF:    "AMF",
+				AnalyticsID: analytics.AnalyticsUEMobility,
+				IMSI:        supi,
+				Origin:      record.Origin,
+				CellID:      record.CellID,
+				DataJSON:    string(data),
+				CollectedAt: now,
+			})
+		}
+		if len(points) == 0 {
+			points = append(points, analytics.DataPoint{
+				SourceNF:    "AMF",
+				AnalyticsID: analytics.AnalyticsUEMobility,
+				DataJSON:    string(data),
+				CollectedAt: now,
+			})
+		}
 	}()
 
 	// PM counters snapshot -- placeholder for NF load analytics.
