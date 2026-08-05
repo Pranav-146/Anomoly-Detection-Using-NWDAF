@@ -400,6 +400,38 @@ func computeAbnormalBehaviour(dataPoints []DataPoint) AnalyticsResult {
 	}
 }
 
+func extractAttribution(dataPoints []DataPoint) (map[string]any, int) {
+	for i := len(dataPoints) - 1; i >= 0; i-- {
+		data := parseDataJSON(dataPoints[i])
+		if attribution, ok := data["attribution"].(map[string]any); ok && len(attribution) > 0 {
+			count := 0
+			if rows, ok := data["attribution_rows"]; ok {
+				switch v := rows.(type) {
+				case float64:
+					count = int(v)
+				case int:
+					count = v
+				case int64:
+					count = int(v)
+				}
+			} else {
+				count = len(attribution)
+			}
+			return attribution, count
+		}
+	}
+	return nil, 0
+}
+
+func includeAttribution(result AnalyticsResult, attribution map[string]any, count int) AnalyticsResult {
+	if attribution == nil || len(attribution) == 0 {
+		return result
+	}
+	result.Result["attribution"] = attribution
+	result.Result["attribution_rows"] = count
+	return result
+}
+
 func computeThreshold(dataPoints []DataPoint) AnalyticsResult {
 	var alerts []map[string]any
 
@@ -417,10 +449,13 @@ func computeThreshold(dataPoints []DataPoint) AnalyticsResult {
 		confidence = 0.7
 	}
 
-	return buildAbnormalResult(alerts, confidence)
+	result := buildAbnormalResult(alerts, confidence)
+	attribution, count := extractAttribution(dataPoints)
+	return includeAttribution(result, attribution, count)
 }
 
 func computeML(dataPoints []DataPoint) AnalyticsResult {
+	thresholdResult := computeThreshold(dataPoints)
 	var counters map[string]any
 	for i := len(dataPoints) - 1; i >= 0; i-- {
 		data := parseDataJSON(dataPoints[i])
@@ -431,27 +466,38 @@ func computeML(dataPoints []DataPoint) AnalyticsResult {
 	}
 
 	if counters == nil {
-		return computeThreshold(dataPoints)
+		return thresholdResult
 	}
 
 	features, err := ExtractFeatures(counters)
 	if err != nil {
 		log.Printf("NWDAF ML detector feature extraction failed, falling back to threshold: %v", err)
-		return computeThreshold(dataPoints)
+		return thresholdResult
 	}
 
 	prediction, confidence, err := Predict(features)
 	if err != nil {
 		log.Printf("NWDAF ML detector request failed, falling back to threshold: %v", err)
-		return computeThreshold(dataPoints)
+		return thresholdResult
 	}
 
-	alerts := []map[string]any{}
+	alerts := append([]map[string]any(nil), thresholdAlerts(thresholdResult)...)
 	if prediction {
-		alerts = buildAbnormalAlerts(counters)
+		alerts = append(alerts, map[string]any{
+			"type":     "ML_ANOMALY",
+			"severity": "medium",
+			"detail":   fmt.Sprintf("ML service anomaly score %.6f", confidence),
+		})
 	}
 
-	return buildAbnormalResult(alerts, confidence)
+	result := buildAbnormalResult(alerts, confidence)
+	attribution, count := extractAttribution(dataPoints)
+	return includeAttribution(result, attribution, count)
+}
+
+func thresholdAlerts(result AnalyticsResult) []map[string]any {
+	alerts, _ := result.Result["alerts"].([]map[string]any)
+	return alerts
 }
 
 func buildAbnormalAlerts(counters map[string]any) []map[string]any {

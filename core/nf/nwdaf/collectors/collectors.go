@@ -125,8 +125,11 @@ func CollectAMFData() []analytics.DataPoint {
 			pm.SMSessAtt:   pm.Default.Get(pm.SMSessAtt),
 			pm.SMSessFail:  pm.Default.Get(pm.SMSessFail),
 		}
+		snapshot := attribution.Snapshot()
 		data, _ := json.Marshal(map[string]any{
-			"pm_counters": pmCounters,
+			"pm_counters":      pmCounters,
+			"attribution":      snapshot,
+			"attribution_rows": len(snapshot),
 		})
 		points = append(points, analytics.DataPoint{
 			SourceNF:    "AMF",
