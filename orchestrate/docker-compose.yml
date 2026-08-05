@@ -132,6 +132,48 @@ services:
         condition: service_healthy
         required: false
 
+  security-layer:
+    build:
+      context: ../tester
+      dockerfile: build/Dockerfile
+      network: host
+    image: ${SECURITY_LAYER_IMAGE:-mmt-studio-tester:dev}
+    container_name: security-layer
+    profiles: ["tester", "both"]
+    restart: unless-stopped
+    networks:
+      mmtnet:
+        ipv4_address: 172.30.0.40
+    ports:
+      - "5002:5002"
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      - PYTHONUNBUFFERED=1
+      - SECURITY_ENFORCEMENT_MODE=true
+      - NWDAF_BASE_URL=http://sacore:5000
+      - SACORE_BASE_URL=http://sacore:5000
+      - AMF_IP=${AMF_IP:-172.30.0.10}
+      - AMF_PORT=${AMF_PORT:-38412}
+      - UPF_IP=${UPF_IP:-172.30.0.10}
+      - GTPU_PORT=${GTPU_PORT:-2152}
+    command: ["python3", "src/app.py", "--port", "5002"]
+    depends_on:
+      sacore:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+        required: false
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c 'import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:5002/health\").read()' >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
   ml-service:
     build:
       context: ..

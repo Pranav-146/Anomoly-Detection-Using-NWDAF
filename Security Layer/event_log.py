@@ -19,6 +19,7 @@ class WindowEvent:
     attempts: int
     failures: int
     timestamp: float  # seconds since simulation start
+    cell_id: str | None = None
 
     @property
     def raw_ratio(self) -> float:

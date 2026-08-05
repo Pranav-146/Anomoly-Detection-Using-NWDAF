@@ -95,18 +95,22 @@ def _row_to_event(row: dict, window_index: int, origin_field: str | None) -> Win
     if attempts is None or failures is None:
         return None
 
-    origin = None
-    if origin_field:
+    # Prefer explicit `origin` / `cell_id` columns from the row when present.
+    origin = row.get("origin") or row.get("Origin")
+    cell_id = row.get("cell_id") or row.get("CellID") or row.get("cellId")
+    # Backwards-compat fallback to origin_field smuggling inside data_json.
+    if origin is None and origin_field:
         experiment = payload.get("experiment") or {}
         origin = experiment.get(origin_field) or payload.get(origin_field)
 
     return WindowEvent(
         supi=str(imsi),
-        origin=origin,  # None unless origin_field workaround is configured — see module docstring
+        origin=origin,
         window_index=window_index,
         attempts=int(attempts),
         failures=int(failures),
         timestamp=float(collected_at),
+        cell_id=cell_id,
     )
 
 

@@ -69,19 +69,42 @@ class SecurityLayerEngine:
         }
 
         if candidate:
+            # Observe this origin into the Stage2 store so future calls
+            # can build a history. We treat every observed window as
+            # evidence for Phase 2 (could be narrowed to successful
+            # auths later).
+            from stage2 import observe_origin
+            observe_origin(event.supi, event.origin)
+
             attr = attribute(event.supi, event.origin, cfg=self.s2cfg)
             result["risk_context"] = attr
 
             if self.detection_callback is not None:
                 self.detection_callback(event, result, now)
 
-            self.trr.add_risk(
-                target_id=event.supi, target_type="supi",
-                risk_level="high", detection_source=("tier1" if t1["tier1_candidate"] else "tier2"),
-                now=now,
-            )
-            result["enforcement_triggered"] = True
-            result["blocked_target_id"] = event.supi
+            # Enforcement target depends on attribution decision.
+            target = attr.get("target")
+            if target == "supi":
+                target_id = event.supi
+                target_type = "supi"
+            elif target == "origin":
+                target_id = event.origin
+                target_type = "origin"
+            else:
+                # Log-only / cold-start: do not enforce automatically.
+                target_id = None
+                target_type = None
+
+            if target_id is not None:
+                self.trr.add_risk(
+                    target_id=target_id, target_type=target_type,
+                    risk_level="high", detection_source=("tier1" if t1["tier1_candidate"] else "tier2"),
+                    now=now,
+                )
+                result["enforcement_triggered"] = True
+                result["blocked_target_id"] = target_id
+            else:
+                result["enforcement_triggered"] = False
 
         return result
 

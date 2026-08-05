@@ -134,12 +134,12 @@ if __name__ == "__main__":
     state3 = SupiState()
     # Burst 1: large attack right at the end of window 0
     ev1 = WindowEvent(supi="straddle_supi", origin="cellZ", window_index=0,
-                       attempts=100, failures=45, timestamp=29.0)  # just before 30s boundary
+                       attempts=100, failures=45, timestamp=29.0, cell_id=None)  # just before 30s boundary
     r1 = update_tier2(state3, ev1, cfg)
     print(f"burst 1 (t=29s): score={r1['score']:.3f}")
     # Burst 2: another large attack just after the boundary, 2 seconds later
     ev2 = WindowEvent(supi="straddle_supi", origin="cellZ", window_index=1,
-                       attempts=100, failures=45, timestamp=31.0)  # just after 30s boundary
+                       attempts=100, failures=45, timestamp=31.0, cell_id=None)  # just after 30s boundary
     r2 = update_tier2(state3, ev2, cfg)
     print(f"burst 2 (t=31s, only 2s later): score={r2['score']:.3f}")
     print(f"combined contribution from both bursts (2s apart): "

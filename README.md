@@ -155,13 +155,45 @@ Then open:
 - http://localhost:5000 for the core UI
 - http://localhost:5001 for the tester UI
 
+## Final project completion summary
+
+This repository is structured as a six-phase security pipeline, and the final live-proof gate is now included as part of the implementation:
+
+1. Phase 1 — detect abnormal windows and prove threshold evasion.
+2. Phase 2 — add ML-assisted anomaly detection and feature extraction.
+3. Phase 3 — connect detection to a closed-loop controller and enforce policy decisions.
+4. Phase 4 — add attribution-aware decision logic so enforcement targets the origin when needed.
+5. Phase 5 — expose the enforcement gate and add the Core-side security enforcement API path.
+6. Phase 6 — wire the live security layer service and verify the stack via real audit-trail evidence.
+
+The project now includes a strict live proof artifact at [phase3/run_live_proof_demo.py](phase3/run_live_proof_demo.py), which refuses to pass if the evidence is synthetic, demo-only, or hardcoded. It requires the real NWDAF export flow and the real audit trail to validate the result.
+
+## Final live verification
+
+Run the project-level proof check:
+
+```bash
+cd /home/prajwal/Anomoly-Detection-in-5G-NWDAF
+python3 scripts/verify_full_project.py
+```
+
+Or run the focused proof suite directly:
+
+```bash
+cd /home/prajwal/Anomoly-Detection-in-5G-NWDAF/tester && PYTHONPATH=. pytest -q ../phase3/test_tester_closed_loop_integration.py ../phase3/test_live_proof_demo.py
+```
+
+Expected outcome: all relevant tests pass, and the live-proof script only succeeds with real Core-sourced evidence.
+
 ## Notes
 
 - The system is designed as a reference/demo implementation rather than a production-ready deployment.
 - The anomaly-detection flow is intentionally modular so you can experiment with thresholds, ML models, and closed-loop responses.
+- The project must never treat a hardcoded demo flow as proof of a real live pipeline.
 - For a deeper understanding, start with:
   - [phase3/run_closed_loop_demo.py](phase3/run_closed_loop_demo.py)
   - [phase3/run_end_to_end_demo.py](phase3/run_end_to_end_demo.py)
+  - [phase3/run_live_proof_demo.py](phase3/run_live_proof_demo.py)
   - [Security Layer/realtime_engine.py](Security%20Layer/realtime_engine.py)
 
 ## License

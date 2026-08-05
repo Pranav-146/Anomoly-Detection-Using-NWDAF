@@ -345,9 +345,9 @@ func (s *Service) collectAll() {
 				collectedAt = now
 			}
 			_, _ = db.Exec(`INSERT INTO nwdaf_data_points
-				(source_nf, analytics_id, imsi, dnn, data_json, collected_at)
-				VALUES (?, ?, ?, ?, ?, ?)`,
-				dp.SourceNF, dp.AnalyticsID, nilIfEmpty(dp.IMSI), nilIfEmpty(dp.DNN),
+				(source_nf, analytics_id, imsi, origin, cell_id, dnn, sst, data_json, collected_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				dp.SourceNF, dp.AnalyticsID, nilIfEmpty(dp.IMSI), nilIfEmpty(dp.Origin), nilIfEmpty(dp.CellID), nilIfEmpty(dp.DNN), nilIfEmpty(""),
 				dp.DataJSON, collectedAt)
 		}
 		// Prune old data points (keep last 24h)

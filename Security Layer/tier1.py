@@ -66,7 +66,7 @@ if __name__ == "__main__":
     all_ok = True
     for attempts, failures, expected in test_cases:
         ev = WindowEvent(supi="test", origin="cellA", window_index=0,
-                          attempts=attempts, failures=failures, timestamp=0.0)
+                  attempts=attempts, failures=failures, timestamp=0.0, cell_id=None)
         result = tier1_check(ev, cfg)
         ok = result["tier1_candidate"] == expected
         all_ok &= ok

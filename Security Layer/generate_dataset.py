@@ -24,7 +24,7 @@ def write_events_csv(events: list[WindowEvent], filename: str):
         writer.writerow(["supi", "origin", "window_index", "attempts", "failures", "timestamp", "raw_ratio"])
         for e in events:
             writer.writerow([e.supi, e.origin, e.window_index, e.attempts, e.failures,
-                              e.timestamp, round(e.raw_ratio, 4)])
+                          e.timestamp, round(e.raw_ratio, 4)])
     print(f"wrote {len(events)} rows -> {path}")
 
 
@@ -38,7 +38,7 @@ def read_events_csv(filename: str) -> list[WindowEvent]:
                 supi=row["supi"], origin=row["origin"],
                 window_index=int(row["window_index"]),
                 attempts=int(row["attempts"]), failures=int(row["failures"]),
-                timestamp=float(row["timestamp"]),
+                timestamp=float(row["timestamp"]), cell_id=None,
             ))
     return events
 

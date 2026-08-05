@@ -27,6 +27,13 @@ func TestCollectAMFDataUsesAttributionRecordsPerSUPI(t *testing.T) {
 			t.Fatalf("expected origin/cell_id to be copied from attribution record, got origin=%q cell_id=%q", p.Origin, p.CellID)
 		}
 		found = true
+		break
+	}
+	if !found {
+		t.Fatalf("expected a UE mobility data point for SUPI 901700000000001, got %+v", points)
+	}
+}
+
 func TestCollectAMFDataIncludesAttributionSnapshot(t *testing.T) {
 	attribution.Clear()
 	attribution.RecordAuthFailure("imsi-001010123", "gNB-1", "cell-42")
@@ -55,8 +62,7 @@ func TestCollectAMFDataIncludesAttributionSnapshot(t *testing.T) {
 		}
 		break
 	}
-
 	if !found {
-		t.Fatalf("expected a UE mobility data point for SUPI 901700000000001, got %+v", points)
+		t.Fatalf("expected an ABNORMAL_BEHAVIOUR data point with attribution snapshot, got %+v", points)
 	}
 }

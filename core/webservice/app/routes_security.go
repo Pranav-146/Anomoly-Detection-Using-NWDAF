@@ -13,7 +13,7 @@
 //   - TS 33.501 §5.9    Core network security — top-level requirements.
 //   - TS 33.501 §5.9.1  Trust boundaries — known-gNB / blocked-IP split.
 //   - TS 33.501 §5.9.4  Signalling-traffic monitoring — drives the IDS
-//                       signatures + audit log surface here.
+//     signatures + audit log surface here.
 //   - TS 33.501 §9.2    N2 security — known-gNB allow-list (NGAP source).
 //   - TS 33.501 §9.3    N3 security — GTP-U IP perimeter guard.
 //   - TS 33.501 §9.9    Non-SBA inter-PLMN interfaces.
@@ -30,12 +30,15 @@ package app
 
 import (
 	"net/http"
+	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 
 	"github.com/mmt/mmt-studio-core/db/engine"
+	"github.com/mmt/mmt-studio-core/infra/roaming"
 	"github.com/mmt/mmt-studio-core/security/core_security"
 )
 
@@ -75,7 +78,7 @@ func (s *Server) registerSecurityRoutes() {
 		var d struct {
 			EventType string                 `json:"event_type"`
 			Severity  string                 `json:"severity"`
-			SourceIP  string                  `json:"source_ip"`
+			SourceIP  string                 `json:"source_ip"`
 			IMSI      string                 `json:"imsi"`
 			Detail    string                 `json:"detail"`
 			Extra     map[string]interface{} `json:"extra"`
@@ -291,6 +294,76 @@ func (s *Server) registerSecurityRoutes() {
 		jsonReply(w, map[string]any{"ok": true})
 	})
 
+	// ── Active enforcement actuator (phase 5) ─────────────────────
+	// Default is OFF unless SECURITY_ENFORCEMENT_MODE is explicitly enabled.
+	r.Post("/api/security/enforce", func(w http.ResponseWriter, rq *http.Request) {
+		var d struct {
+			Action string `json:"action"`
+			IMSI   string `json:"imsi"`
+			Reason string `json:"reason"`
+		}
+		if !decodeJSON(w, rq, &d) {
+			return
+		}
+		action := strings.TrimSpace(strings.ToUpper(d.Action))
+		if action == "" {
+			jsonError(w, "action required", http.StatusBadRequest)
+			return
+		}
+		enabled := strings.EqualFold(strings.TrimSpace(os.Getenv("SECURITY_ENFORCEMENT_MODE")), "true")
+		if !enabled {
+			jsonReplyStatus(w, http.StatusAccepted, map[string]any{
+				"ok":       true,
+				"enforced": false,
+				"mode":     "disabled",
+				"action":   action,
+				"imsi":     d.IMSI,
+				"reason":   d.Reason,
+			})
+			return
+		}
+
+		switch action {
+		case "STEP_UP_AUTH":
+			if d.IMSI == "" {
+				jsonError(w, "imsi required for STEP_UP_AUTH", http.StatusBadRequest)
+				return
+			}
+			core_security.LogEvent("STEP_UP_AUTH", d.Reason, "", d.IMSI, "WARNING", map[string]any{"source": "security_enforce"})
+		case "THROTTLE":
+			if d.IMSI == "" {
+				jsonError(w, "imsi required for THROTTLE", http.StatusBadRequest)
+				return
+			}
+			core_security.CheckRateLimit("throttle:"+d.IMSI, 1, 60)
+			core_security.LogEvent("THROTTLE", d.Reason, "", d.IMSI, "WARNING", map[string]any{"source": "security_enforce"})
+		case "SESSION_RELEASE":
+			if d.IMSI == "" {
+				jsonError(w, "imsi required for SESSION_RELEASE", http.StatusBadRequest)
+				return
+			}
+			if err := roaming.ReleaseSession(d.IMSI, nil); err != nil {
+				jsonError(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+			core_security.LogEvent("SESSION_RELEASE", d.Reason, "", d.IMSI, "CRITICAL", map[string]any{"source": "security_enforce"})
+		case "LOG_ONLY", "NONE":
+			core_security.LogEvent("ENFORCEMENT_LOG_ONLY", d.Reason, "", d.IMSI, "INFO", map[string]any{"source": "security_enforce", "action": action})
+		default:
+			jsonError(w, "unsupported action: "+action, http.StatusBadRequest)
+			return
+		}
+
+		jsonReply(w, map[string]any{
+			"ok":       true,
+			"enforced": true,
+			"mode":     "enabled",
+			"action":   action,
+			"imsi":     d.IMSI,
+			"reason":   d.Reason,
+		})
+	})
+
 	s.registerSecurityHardeningRoutes()
 }
 
@@ -427,8 +500,8 @@ func buildSecurityStatus() map[string]any {
 		for _, row := range list {
 			ip, _ := row["ip"].(string)
 			blocked[ip] = map[string]any{
-				"reason":         row["reason"],
-				"remaining_sec":  0,
+				"reason":        row["reason"],
+				"remaining_sec": 0,
 			}
 		}
 	}
@@ -497,11 +570,11 @@ func queryAuditByEvent(eventType string, limit int) ([]map[string]any, error) {
 // success counter or an `oam/pm` increment on the allow path.
 func buildGTPUStats() map[string]any {
 	out := map[string]any{
-		"allowed":               0,
-		"blocked_unknown_teid":  countAuditEvent("GTPU_BAD_TEID"),
-		"blocked_unknown_gnb":   countAuditEvent("UNKNOWN_GNB"),
-		"blocked_ip_spoof":      countAuditEvent("GTPU_OVERSIZED"),
-		"blocked_blacklist":     countAuditEvent("BLOCKED_IP"),
+		"allowed":              0,
+		"blocked_unknown_teid": countAuditEvent("GTPU_BAD_TEID"),
+		"blocked_unknown_gnb":  countAuditEvent("UNKNOWN_GNB"),
+		"blocked_ip_spoof":     countAuditEvent("GTPU_OVERSIZED"),
+		"blocked_blacklist":    countAuditEvent("BLOCKED_IP"),
 	}
 	return out
 }
