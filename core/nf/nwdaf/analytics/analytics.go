@@ -55,6 +55,8 @@ type DataPoint struct {
 	SourceNF    string  `json:"source_nf"`
 	AnalyticsID string  `json:"analytics_id"`
 	IMSI        string  `json:"imsi,omitempty"`
+	Origin      string  `json:"origin,omitempty"`
+	CellID      string  `json:"cell_id,omitempty"`
 	DNN         string  `json:"dnn,omitempty"`
 	DataJSON    string  `json:"data_json"`
 	CollectedAt float64 `json:"collected_at"`

@@ -52,10 +52,11 @@ func (s *Service) IngestDataPoint(dp analytics.DataPoint) (int64, error) {
 		return 0, err
 	}
 	res, err := db.Exec(`INSERT INTO nwdaf_data_points
-		(source_nf, analytics_id, imsi, dnn, sst, data_json, collected_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		(source_nf, analytics_id, imsi, origin, cell_id, dnn, sst, data_json, collected_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		dp.SourceNF, dp.AnalyticsID,
-		nilIfEmpty(dp.IMSI), nilIfEmpty(dp.DNN), nilIfEmpty(""),
+		nilIfEmpty(dp.IMSI), nilIfEmpty(dp.Origin), nilIfEmpty(dp.CellID),
+		nilIfEmpty(dp.DNN), nilIfEmpty(""),
 		dp.DataJSON, int64(dp.CollectedAt))
 	if err != nil {
 		return 0, err
@@ -110,6 +111,12 @@ func (s *Service) ExportDataPoints(analyticsID, imsi string, sinceUnix float64, 
 
 	results, _ := scanAllRows(rows)
 	for i, r := range results {
+		if _, ok := r["origin"]; !ok {
+			results[i]["origin"] = nil
+		}
+		if _, ok := r["cell_id"]; !ok {
+			results[i]["cell_id"] = nil
+		}
 		if dj, ok := r["data_json"].(string); ok && dj != "" {
 			var parsed map[string]any
 			if json.Unmarshal([]byte(dj), &parsed) == nil {
@@ -193,8 +200,8 @@ func (s *Service) UpdateSubscription(subID string,
 // data points across IDs, plus per-ID breakdown.
 func (s *Service) IngestStats() map[string]any {
 	out := map[string]any{
-		"total":   int64(0),
-		"per_id":  map[string]int64{},
+		"total":  int64(0),
+		"per_id": map[string]int64{},
 	}
 	db, err := engine.Open()
 	if err != nil {
