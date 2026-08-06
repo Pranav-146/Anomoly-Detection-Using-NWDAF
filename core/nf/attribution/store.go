@@ -14,6 +14,7 @@ type Record struct {
 	AttemptCount    int64
 	FailureCount    int64
 	DistinctOrigins int64
+	Origins         map[string]struct{}
 }
 
 var (
@@ -21,23 +22,39 @@ var (
 	store = map[string]*Record{}
 )
 
+func recordAuthEvent(supi, origin, cellID string) *Record {
+	record, ok := store[supi]
+	if !ok {
+		record = &Record{SUPI: supi, Origins: map[string]struct{}{}}
+		store[supi] = record
+	}
+	if record.Origins == nil {
+		record.Origins = map[string]struct{}{}
+	}
+	record.AttemptCount++
+	record.Origin = origin
+	record.CellID = cellID
+	record.LastSeenAt = 0
+	record.Origins[origin] = struct{}{}
+	record.DistinctOrigins = int64(len(record.Origins))
+	return record
+}
+
+// RecordAuthAttempt stores an authentication attempt for the given subscriber and origin.
+func RecordAuthAttempt(supi, origin, cellID string) {
+	mu.Lock()
+	defer mu.Unlock()
+
+	recordAuthEvent(supi, origin, cellID)
+}
+
 // RecordAuthFailure stores a failure event for the given subscriber and origin.
 func RecordAuthFailure(supi, origin, cellID string) {
 	mu.Lock()
 	defer mu.Unlock()
 
-	record, ok := store[supi]
-	if !ok {
-		record = &Record{SUPI: supi}
-		store[supi] = record
-	}
-
-	record.AttemptCount++
+	record := recordAuthEvent(supi, origin, cellID)
 	record.FailureCount++
-	record.Origin = origin
-	record.CellID = cellID
-	record.LastSeenAt = 0
-	record.DistinctOrigins++
 }
 
 // GetRecord returns the current attribution record for a SUPI.
@@ -54,6 +71,12 @@ func Snapshot() map[string]*Record {
 	out := make(map[string]*Record, len(store))
 	for k, v := range store {
 		copyRecord := *v
+		if v.Origins != nil {
+			copyRecord.Origins = make(map[string]struct{}, len(v.Origins))
+			for origin := range v.Origins {
+				copyRecord.Origins[origin] = struct{}{}
+			}
+		}
 		out[k] = &copyRecord
 	}
 	return out

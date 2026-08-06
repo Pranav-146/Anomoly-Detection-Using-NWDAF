@@ -13,22 +13,24 @@ verdict (GET /api/nwdaf/analytics/ABNORMAL_BEHAVIOUR) is intentionally NOT
 used as our detection input — this security layer is meant to catch what
 NWDAF's own rule misses, so feeding it NWDAF's own verdict would be circular.
 
-SCHEMA GAP (documented, not silently worked around):
-sa_core's `nwdaf_data_points` table has no origin/cell column
-(source_nf/analytics_id/imsi/dnn/sst/data_json/collected_at only — confirmed
-by reading core/nf/nwdaf/api.go). Real events therefore have no ground-truth
-origin. We do NOT fabricate one. Two supported behaviours, controlled by
-`origin_field`:
-  - origin_field=None (default): origin is always set to None on real events.
-    Stage 2 will correctly fall into its cold-start / insufficient-evidence
-    path for every real event until the schema gap is closed properly
-    (Go migration owned by the team, not faked here).
-  - origin_field="<key>": if the tester/injector chose to smuggle an origin
-    string into the schemaless `data_json` blob under that key (e.g. as
-    part of the `experiment` metadata dict), we'll read it back. This is a
-    same-day workaround for carrying contextual metadata into the demo flow
-    without a Go schema change; it must be documented as such in the report,
-    not presented as a production mechanism.
+CURRENT SCHEMA STATE:
+sa_core's `nwdaf_data_points` table now carries real `origin` / `cell_id`
+columns populated from AMF attribution data. The attribution flow reaches the
+NWDAF exporter from `core/nf/amf/gmm/auth.go` through the attribution package
+in `core/nf/attribution/store.go`, so new AMF-driven rows already have
+first-class origin/cell context. The fallback controlled by `origin_field` is
+now only a backward-compatibility path for older or demo rows that were
+written before that schema support existed.
+
+Two supported behaviors remain, controlled by `origin_field`:
+  - origin_field=None (default): for new rows, we rely on the real
+    `origin`/`cell_id` columns already present in the export payload. No
+    fabrication is needed.
+  - origin_field="<key>": if an older or demo row was written with an origin
+    string smuggled into the schemaless `data_json` blob under that key (for
+    example as part of an `experiment` metadata dict), we'll read it back as a
+    compatibility fallback. This is not the primary path for new data and
+    should be treated as legacy support rather than a production mechanism.
 """
 
 from __future__ import annotations
@@ -51,8 +53,9 @@ class NWDAFClientConfig:
     base_url: str = "http://localhost:5000"
     analytics_id: str = "ABNORMAL_BEHAVIOUR"
     timeout_seconds: float = 5.0
-    # See module docstring. Set to e.g. "origin" if your injector writes
-    # data_json = {"pm_counters": {...}, "experiment": {"origin": "cellA", ...}}
+    # See module docstring. For new AMF-attributed rows this is usually
+    # unnecessary; leave it as None unless you need to read legacy/demo rows
+    # that smuggled origin metadata into data_json.
     origin_field: str | None = None
 
 
