@@ -8,6 +8,8 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SECURITY_LAYER_DIR = REPO_ROOT / "Security Layer"
 
+from phase3.reset_audit_trail import reset_audit_csv
+
 sys.path.append(str(REPO_ROOT))
 sys.path.append(str(SECURITY_LAYER_DIR))
 
@@ -17,7 +19,9 @@ from phase3.closed_loop_controller import ClosedLoopController, DetectionEvent
 
 
 def main() -> None:
-    controller = ClosedLoopController(history_csv_path=Path(__file__).resolve().parent / "closed_loop_demo_history.csv")
+    history_path = Path(__file__).resolve().parent / "closed_loop_demo_history.csv"
+    reset_audit_csv(history_path)
+    controller = ClosedLoopController(history_csv_path=history_path)
     engine = SecurityLayerEngine()
 
     print("=== Detection demo ===")

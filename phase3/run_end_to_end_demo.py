@@ -21,6 +21,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from phase3.closed_loop_controller import ClosedLoopController
 from phase3.detection_adapter import DetectionAdapter
+from phase3.reset_audit_trail import reset_audit_csv
 
 
 def build_demo_events() -> list:
@@ -38,6 +39,8 @@ def build_demo_events() -> list:
 
 
 def main() -> None:
+    output_path = REPO_ROOT / "phase3" / "end_to_end_demo_history.csv"
+    reset_audit_csv(output_path)
     controller = ClosedLoopController()
     engine = SecurityLayerEngine()
     adapter = DetectionAdapter(controller=controller, detector=engine)
@@ -63,7 +66,6 @@ def main() -> None:
     print(f"Combined detections: {summary['combined_detections']}")
     print(f"Total enforcement actions: {summary['total_enforcement_actions']}")
 
-    output_path = REPO_ROOT / "phase3" / "end_to_end_demo_history.csv"
     controller.export_history_csv(output_path)
     print(f"Exported enforcement history to {output_path}")
 

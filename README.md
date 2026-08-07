@@ -195,6 +195,7 @@ Expected outcome: all relevant tests pass, and the live-proof script only succee
   - [phase3/run_end_to_end_demo.py](phase3/run_end_to_end_demo.py)
   - [phase3/run_live_proof_demo.py](phase3/run_live_proof_demo.py)
   - [Security Layer/realtime_engine.py](Security%20Layer/realtime_engine.py)
+  - The legacy demo-only Flask monitor at [Security Layer/legacy_demo_app.py](Security%20Layer/legacy_demo_app.py) writes to [Security Layer/web_demo_history.csv](Security%20Layer/web_demo_history.csv) and must never be pointed at the real proof audit trail.
 
 ## License
 

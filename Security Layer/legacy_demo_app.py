@@ -10,6 +10,10 @@ import os
 from flask import Flask, render_template_string, request, jsonify
 import time
 
+# LEGACY DEMO-ONLY APP: this Flask monitor is intentionally separate from the
+# real live-proof pipeline. It must never write to the phase3 audit CSVs used by
+# the real controller/proof flow.
+
 # Importing your project's verified security layer modules
 from event_log import WindowEvent
 from realtime_engine import SecurityLayerEngine 
@@ -26,7 +30,7 @@ DEMO_SECRET_KEY = b"subscriber_shared_secret_001"
 # Track active cryptographic challenges locally for the demo web UI
 active_challenges = {}
 
-HISTORY_CSV = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'phase3', 'closed_loop_demo_history.csv')
+HISTORY_CSV = os.path.join(os.path.dirname(__file__), 'web_demo_history.csv')
 
 
 def append_history_entry(supi: str, action: str, reason: str, detection_source: str = 'WEB_APP') -> None:

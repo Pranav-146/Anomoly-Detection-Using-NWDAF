@@ -54,6 +54,13 @@ tester/data/sa_tester.db
 *.db
 *.db-*
 
+# Phase 3 runtime audit trails
+phase3/closed_loop_demo_history.csv
+phase3/end_to_end_demo_history.csv
+
+# Legacy demo runtime history
+Security Layer/web_demo_history.csv
+
 # Tester Rust dataplane
 tester/dp-rust/target/
 

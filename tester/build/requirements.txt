@@ -9,6 +9,9 @@ pydantic-core==2.41.5
 httptools==0.7.1
 cffi==2.0.0
 pysctp==0.7.3
+# NOTE: pysctp usually requires native SCTP build support and may fail on
+# Windows without the Visual C++ Build Tools. The Linux Docker/tester build
+# is the more reliable path for this dependency.
 pyroute2>=0.7
 # baseline.yaml uses flow-style mappings (e.g. `- { sst: 1, sd: "000001" }`)
 # that the stdlib can't parse. PyYAML is the single canonical loader —

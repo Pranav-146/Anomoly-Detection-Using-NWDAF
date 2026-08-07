@@ -264,7 +264,7 @@ func startAuthentication(ue *uectx.AmfUeCtx) {
 			cellID = fmt.Sprintf("%x", ue.UserLocationNRCGI)
 		}
 	}
-	attribution.RecordAuthFailure(ue.IMSI, origin, cellID)
+	attribution.RecordAuthAttempt(ue.IMSI, origin, cellID)
 	log.WithIMSI(ue.IMSI).Infof("Authentication Request sent amfUeID=%d ngKSI=%d (UE-NASKSI=%d, prior-stored=%d/activated=%t) rand=%s",
 		ue.AmfUeNGAPID, ue.Security.PendingNGKSI,
 		ue.NASKSI, ue.Security.NGKSI, ue.Security.Activated,
@@ -366,6 +366,18 @@ func handleAuthenticationFailure(ue *uectx.AmfUeCtx, _ uint8, inner []byte, _ []
 	}
 	log := logger.Get("amf.gmm.authentication")
 
+	origin := "unknown"
+	cellID := ""
+	if ue != nil {
+		if ue.GnbKey != "" {
+			origin = ue.GnbKey
+		}
+		if len(ue.UserLocationNRCGI) > 0 {
+			cellID = fmt.Sprintf("%x", ue.UserLocationNRCGI)
+		}
+	}
+	attribution.RecordAuthFailure(ue.IMSI, origin, cellID)
+
 	msg, err := nas.DecodeNASMessage(inner)
 	if err != nil {
 		log.Errorf("AuthenticationFailure decode: %v", err)
@@ -417,6 +429,17 @@ func handleAuthenticationFailure(ue *uectx.AmfUeCtx, _ uint8, inner []byte, _ []
 		//   REQUEST with the correct SUPI. If it was right, terminate
 		//   with AUTHENTICATION REJECT (§5.4.1.3.5). Today we just retry,
 		//   which is subtly wrong when the cause root is a GUTI mismatch.
+		origin := "unknown"
+		cellID := ""
+		if ue != nil {
+			if ue.GnbKey != "" {
+				origin = ue.GnbKey
+			}
+			if len(ue.UserLocationNRCGI) > 0 {
+				cellID = fmt.Sprintf("%x", ue.UserLocationNRCGI)
+			}
+		}
+		attribution.RecordAuthFailure(ue.IMSI, origin, cellID)
 		pm.Inc(pm.AuthFail, 1)
 		startAuthentication(ue)
 

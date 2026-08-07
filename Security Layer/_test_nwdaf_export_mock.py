@@ -47,6 +47,8 @@ class Handler(BaseHTTPRequestHandler):
             "dnn": body.get("dnn", ""),
             "data_json": body.get("data_json", "{}"),
             "collected_at": body.get("collected_at", 0.0),
+            "origin": body.get("origin"),
+            "cell_id": body.get("cell_id"),
         }
         STORE.append(row)
         self._reply({"ok": True, "id": len(STORE)})
