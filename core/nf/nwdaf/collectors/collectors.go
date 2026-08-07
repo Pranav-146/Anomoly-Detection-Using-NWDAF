@@ -75,7 +75,9 @@ func CollectAMFData() []analytics.DataPoint {
 			"connected":  0,
 			"idle":       0,
 		})
-		for supi, record := range attribution.Snapshot() {
+		snapshot := attribution.Snapshot()
+		// Emit one DataPoint per SUPI present in attribution snapshot.
+		for supi, record := range snapshot {
 			if record == nil {
 				continue
 			}
@@ -89,6 +91,7 @@ func CollectAMFData() []analytics.DataPoint {
 				CollectedAt: now,
 			})
 		}
+		// If snapshot is empty, keep a single generic point so pipeline continues.
 		if len(points) == 0 {
 			points = append(points, analytics.DataPoint{
 				SourceNF:    "AMF",
@@ -113,9 +116,9 @@ func CollectAMFData() []analytics.DataPoint {
 		})
 	}()
 
-	// Authentication counters for ABNORMAL_BEHAVIOUR analytics. Use the
-	// live PM counter singleton so the feature extractor and dataset writer
-	// receive real values from the running system.
+	// Authentication counters for ABNORMAL_BEHAVIOUR analytics.
+	// Emit one DataPoint per SUPI in the attribution snapshot so each
+	// persisted row carries the supi/origin/cell_id fields.
 	func() {
 		defer func() { recover() }()
 		pmCounters := map[string]any{
@@ -126,7 +129,9 @@ func CollectAMFData() []analytics.DataPoint {
 			pm.SMSessFail:  pm.Default.Get(pm.SMSessFail),
 		}
 		snapshot := attribution.Snapshot()
-		data, _ := json.Marshal(map[string]any{
+		// First append one AbnormalBehaviour point that carries the full
+		// attribution snapshot for dataset/export consumers that expect it.
+		snapshotData, _ := json.Marshal(map[string]any{
 			"pm_counters":      pmCounters,
 			"attribution":      snapshot,
 			"attribution_rows": len(snapshot),
@@ -134,9 +139,39 @@ func CollectAMFData() []analytics.DataPoint {
 		points = append(points, analytics.DataPoint{
 			SourceNF:    "AMF",
 			AnalyticsID: analytics.AnalyticsAbnormalBehaviour,
-			DataJSON:    string(data),
+			DataJSON:    string(snapshotData),
 			CollectedAt: now,
 		})
+
+		// Then emit one DataPoint per SUPI so each persisted row carries
+		// the supi/origin/cell_id fields.
+		for supi, record := range snapshot {
+			if record == nil {
+				continue
+			}
+			data, _ := json.Marshal(map[string]any{
+				"pm_counters": pmCounters,
+			})
+			points = append(points, analytics.DataPoint{
+				SourceNF:    "AMF",
+				AnalyticsID: analytics.AnalyticsAbnormalBehaviour,
+				IMSI:        supi,
+				Origin:      record.Origin,
+				CellID:      record.CellID,
+				DataJSON:    string(data),
+				CollectedAt: now,
+			})
+		}
+		// If no attribution rows, emit a generic AbnormalBehaviour point
+		if len(snapshot) == 0 {
+			data, _ := json.Marshal(map[string]any{"pm_counters": pmCounters})
+			points = append(points, analytics.DataPoint{
+				SourceNF:    "AMF",
+				AnalyticsID: analytics.AnalyticsAbnormalBehaviour,
+				DataJSON:    string(data),
+				CollectedAt: now,
+			})
+		}
 	}()
 
 	log.Debugf("AMF collector: %d points", len(points))

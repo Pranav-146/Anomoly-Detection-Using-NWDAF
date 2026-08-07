@@ -2,11 +2,12 @@
 # Copyright (c) 2026 MakeMyTechnology. All rights reserved.
 """SA Tester web UI and REST API — FastAPI + Uvicorn."""
 
-import os, sys, json, time, logging, threading
+import os, sys, json, time, logging, threading, csv
+from pathlib import Path
 
 THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_ROOT = os.path.abspath(os.path.join(THIS_DIR, ".."))
-REPO_ROOT = os.path.abspath(os.path.join(PROJECT_ROOT, ".."))
+PROJECT_ROOT = Path(os.path.abspath(os.path.join(THIS_DIR, "..")))
+REPO_ROOT = Path(os.path.abspath(os.path.join(PROJECT_ROOT, "..")))
 
 # Add tester root, repo root, libs, libs/pycrate, and the Security Layer
 # directory to path so the app can import both tester modules and the
@@ -20,7 +21,7 @@ for p in (PROJECT_ROOT, REPO_ROOT, os.path.join(PROJECT_ROOT, "libs"),
 from event_log import WindowEvent
 from realtime_engine import SecurityLayerEngine
 from nwdaf_client import NWDAFClientConfig, NWDAFUnavailable, fetch_events
-from phase3.closed_loop_controller import ClosedLoopController, DetectionEvent
+from phase3.closed_loop_controller import ClosedLoopController, DetectionEvent, AttributionAwareController
 from phase3.detection_adapter import DetectionAdapter
 
 # ── Centralized logging (must be before any other imports that use get_logger) ──
@@ -89,7 +90,7 @@ gtpu_manager = GtpuManager()
 # Closed-loop bridge for tester-fed security events: a real WindowEvent enters
 # the existing security layer engine, which then forwards any candidate signal
 # to the phase-3 adapter/controller for the enforcement decision.
-closed_loop_controller = ClosedLoopController(
+closed_loop_controller = AttributionAwareController(
     history_csv_path=os.path.join(PROJECT_ROOT, "phase3", "closed_loop_demo_history.csv")
 )
 closed_loop_engine = SecurityLayerEngine()
@@ -127,6 +128,28 @@ register_routers(app)
 @app.get("/")
 async def index(request: Request):
     return templates.TemplateResponse(request, "tester_index.html")
+
+@app.get("/health")
+async def health():
+    return {
+        "ok": True,
+        "service": "security-layer",
+        "status": "healthy",
+        "enforcement_mode": os.getenv("SECURITY_ENFORCEMENT_MODE", "false"),
+        "nwdaf_base_url": os.getenv("NWDAF_BASE_URL", NWDAFClientConfig().base_url),
+    }
+
+@app.get("/api/security/audit")
+async def api_security_audit(limit: int = 20):
+    history_path = REPO_ROOT / "phase3" / "closed_loop_demo_history.csv"
+    rows: list[dict[str, str]] = []
+    if history_path.exists():
+        with history_path.open("r", newline="", encoding="utf-8") as handle:
+            reader = csv.DictReader(handle)
+            for row in reader:
+                rows.append(row)
+    rows = rows[-limit:] if limit > 0 else []
+    return {"ok": True, "rows": rows, "count": len(rows)}
 
 
 # ── Network Interfaces API ──
@@ -286,6 +309,9 @@ async def api_closed_loop_process(request: Request):
         "decision": decision.action.value if decision else "NONE",
         "detection_source": decision.detection_source if decision else "UNKNOWN",
         "reason": decision.reason if decision else "No detection decision emitted",
+        "target_type": decision.target_type if decision else "supi",
+        "target_id": decision.target_id if decision else None,
+        "subscriber_protected": bool(decision.subscriber_protected) if decision else False,
         "result": result,
         "summary": closed_loop_adapter.get_summary(),
     }
@@ -339,6 +365,9 @@ async def api_closed_loop_process_live(request: Request):
                 "candidate": bool(result.get("candidate")),
                 "decision": decision.action.value if decision else "NONE",
                 "reason": decision.reason if decision else "No detection decision emitted",
+                "target_type": decision.target_type if decision else "supi",
+                "target_id": decision.target_id if decision else None,
+                "subscriber_protected": bool(decision.subscriber_protected) if decision else False,
             }
         )
 

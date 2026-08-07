@@ -123,6 +123,7 @@ def _row_to_event(row: dict, window_index: int, origin_field: str | None) -> Win
         failures=int(failures),
         timestamp=float(collected_at),
         cell_id=cell_id,
+        cell_id=cell_id,
     )
 
 

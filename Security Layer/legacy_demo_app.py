@@ -1,3 +1,10 @@
+"""Deprecated demo-only Flask monitor.
+
+This file is intentionally not the production phase-6 runtime. The active
+security-layer service is the FastAPI app in tester/src/app.py, which is what
+compose and the real deployment path should use.
+"""
+
 import csv
 import os
 from flask import Flask, render_template_string, request, jsonify
@@ -140,7 +147,7 @@ def process_event():
     window_index = 0 
     
     # Instantiate your WindowEvent positional structure cleanly
-    event_data = WindowEvent(supi, origin, window_index, attempts, failures, now)
+    event_data = WindowEvent(supi, origin, window_index, attempts, failures, now, cell_id=None)
     
     # Process the data object into your real-time engine to keep state tracked
     verdict = engine.process_event(event_data, now=now)

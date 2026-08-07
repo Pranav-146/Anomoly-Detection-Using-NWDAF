@@ -94,6 +94,19 @@ class DetectionAdapter:
             reason_parts.append("Tier 2 anomaly signal triggered")
         reason = "; ".join(reason_parts) if reason_parts else "Detection candidate raised"
 
+        # Thread through attribution output when available in result['risk_context']
+        risk_ctx = result.get("risk_context") or {}
+        target = risk_ctx.get("target")
+        if target == "origin":
+            target_type = "origin"
+            target_id = risk_ctx.get("origin") or event.origin
+        elif target == "supi":
+            target_type = "supi"
+            target_id = event.supi
+        else:
+            target_type = "supi"
+            target_id = event.supi
+
         return DetectionEvent(
             timestamp=float(event.timestamp),
             supi=event.supi,
@@ -102,6 +115,8 @@ class DetectionAdapter:
             rule_triggered=tier1_candidate,
             if_triggered=tier2_candidate,
             reason=reason,
+            target_type=target_type,
+            target_id=target_id,
         )
 
     def _update_statistics(self, event: DetectionEvent) -> None:

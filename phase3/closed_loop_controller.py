@@ -12,12 +12,17 @@ import csv
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Literal
 
 
 @dataclass(frozen=True)
 class DetectionEvent:
-    """A single detection event emitted by the upstream detection stage."""
+    """A single detection event emitted by the upstream detection stage.
+
+    Extended for attribution: callers may provide `target_type` and
+    `target_id` when Stage 2 attribution has decided whether to target
+    the `supi` or the observed `origin`.
+    """
 
     timestamp: float
     supi: str
@@ -26,6 +31,9 @@ class DetectionEvent:
     rule_triggered: bool = False
     if_triggered: bool = False
     reason: Optional[str] = None
+    # Attribution fields: default to supi-targeting for backwards compat
+    target_type: Literal["supi", "origin"] = "supi"
+    target_id: str | None = None
 
 
 class EnforcementAction(str, Enum):
@@ -40,7 +48,13 @@ class EnforcementAction(str, Enum):
 
 @dataclass(frozen=True)
 class EnforcementDecision:
-    """A decision emitted by the closed-loop controller."""
+    """A decision emitted by the closed-loop controller.
+
+    Includes the enforcement target (`target_type`, `target_id`) and a
+    `subscriber_protected` flag used by attribution-aware controllers to
+    indicate the subscriber was explicitly protected by targeting the
+    origin instead.
+    """
 
     timestamp: float
     supi: str
@@ -49,6 +63,9 @@ class EnforcementDecision:
     confidence: float
     source: str
     detection_source: str = "UNKNOWN"
+    target_type: Literal["supi", "origin"] = "supi"
+    target_id: str | None = None
+    subscriber_protected: bool = False
 
 
 class ClosedLoopController:
@@ -88,6 +105,10 @@ class ClosedLoopController:
                 or "Detection event received; session release permitted by configuration"
             )
 
+        # Determine enforcement target fields (backwards compatible):
+        target_type = getattr(event, "target_type", "supi") or "supi"
+        target_id = getattr(event, "target_id", None) or event.supi
+
         decision = EnforcementDecision(
             timestamp=event.timestamp,
             supi=event.supi,
@@ -96,6 +117,9 @@ class ClosedLoopController:
             confidence=confidence,
             source=self._source_name,
             detection_source=event.detection_source,
+            target_type=target_type,
+            target_id=target_id,
+            subscriber_protected=False,
         )
         self._history.append(decision)
         self._append_history_csv(decision)
@@ -120,7 +144,8 @@ class ClosedLoopController:
         with self._history_csv_path.open("a", newline="", encoding="utf-8") as handle:
             writer = csv.DictWriter(
                 handle,
-                fieldnames=["timestamp", "supi", "action", "detection_source", "reason"],
+                fieldnames=["timestamp", "supi", "action", "detection_source", "reason",
+                            "target_type", "target_id", "subscriber_protected"],
             )
             if not file_exists:
                 writer.writeheader()
@@ -131,6 +156,9 @@ class ClosedLoopController:
                     "action": decision.action.value,
                     "detection_source": decision.detection_source,
                     "reason": decision.reason,
+                    "target_type": decision.target_type,
+                    "target_id": decision.target_id or "",
+                    "subscriber_protected": str(bool(decision.subscriber_protected)),
                 }
             )
 
@@ -142,7 +170,8 @@ class ClosedLoopController:
         with output_path.open("w", newline="", encoding="utf-8") as handle:
             writer = csv.DictWriter(
                 handle,
-                fieldnames=["timestamp", "supi", "action", "detection_source", "reason"],
+                fieldnames=["timestamp", "supi", "action", "detection_source", "reason",
+                            "target_type", "target_id", "subscriber_protected"],
             )
             writer.writeheader()
             for decision in self._history:
@@ -153,5 +182,59 @@ class ClosedLoopController:
                         "action": decision.action.value,
                         "detection_source": decision.detection_source,
                         "reason": decision.reason,
+                        "target_type": decision.target_type,
+                        "target_id": decision.target_id or "",
+                        "subscriber_protected": str(bool(decision.subscriber_protected)),
                     }
                 )
+
+
+    # end of ClosedLoopController
+
+def _default_attribution_decision(event: DetectionEvent):
+    target_type = getattr(event, "target_type", "supi") or "supi"
+    target_id = getattr(event, "target_id", None) or event.supi
+    return target_type, target_id
+
+
+class AttributionAwareController(ClosedLoopController):
+    """Controller that respects Stage 2 attribution targets.
+
+    - If `event.target_type == 'origin'`: emit decision targeted at the
+      origin (`target_id`) and mark `subscriber_protected=True`.
+    - If `event.target_type == 'supi'`: behave the same as the baseline
+      `ClosedLoopController` (lab-safe by default).
+    """
+
+    def process_detection(self, event: DetectionEvent) -> EnforcementDecision:
+        if event is None:
+            return super().process_detection(event)
+
+        # Derive attribution fields with sensible fallbacks
+        target_type, target_id = _default_attribution_decision(event)
+
+        # Baseline action from configuration
+        action = self._default_action
+        reason = event.reason or "Attribution-aware decision"
+        confidence = 0.85 if action == EnforcementAction.LOG_ONLY else 1.0
+
+        subscriber_protected = False
+        if target_type == "origin":
+            # Never act against the SUPI directly; mark subscriber protected
+            subscriber_protected = True
+
+        decision = EnforcementDecision(
+            timestamp=event.timestamp,
+            supi=event.supi,
+            action=action,
+            reason=reason,
+            confidence=confidence,
+            source=self._source_name,
+            detection_source=event.detection_source,
+            target_type=target_type,
+            target_id=target_id,
+            subscriber_protected=subscriber_protected,
+        )
+        self._history.append(decision)
+        self._append_history_csv(decision)
+        return decision
