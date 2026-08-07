@@ -18,13 +18,14 @@ sa_core's `nwdaf_data_points` table now carries real `origin` / `cell_id`
 columns populated from AMF attribution data. The attribution flow reaches the
 NWDAF exporter from `core/nf/amf/gmm/auth.go` through the attribution package
 in `core/nf/attribution/store.go`, so new AMF-driven rows already have
-first-class origin/cell context. The fallback controlled by `origin_field` is
-now only a backward-compatibility path for older or demo rows that were
-written before that schema support existed.
+first-class origin/cell context. The parser below now prefers the top-level
+`origin` / `cell_id` fields directly from each export row, and only falls back
+to the legacy `origin_field` compatibility path when those values are missing
+or empty.
 
 Two supported behaviors remain, controlled by `origin_field`:
   - origin_field=None (default): for new rows, we rely on the real
-    `origin`/`cell_id` columns already present in the export payload. No
+    `origin`/`cell_id` fields already present in the export payload. No
     fabrication is needed.
   - origin_field="<key>": if an older or demo row was written with an origin
     string smuggled into the schemaless `data_json` blob under that key (for
@@ -99,17 +100,29 @@ def _row_to_event(row: dict, window_index: int, origin_field: str | None) -> Win
         return None
 
     origin = None
-    if origin_field:
+    cell_id = None
+
+    top_level_origin = row.get("origin") or row.get("Origin")
+    top_level_cell_id = row.get("cell_id") or row.get("cellId") or row.get("CellID") or row.get("CellId")
+    if top_level_origin:
+        origin = str(top_level_origin)
+    if top_level_cell_id:
+        cell_id = str(top_level_cell_id)
+
+    if not origin and origin_field:
         experiment = payload.get("experiment") or {}
         origin = experiment.get(origin_field) or payload.get(origin_field)
+        if origin is not None:
+            origin = str(origin)
 
     return WindowEvent(
         supi=str(imsi),
-        origin=origin,  # None unless origin_field workaround is configured — see module docstring
+        origin=origin or "",
         window_index=window_index,
         attempts=int(attempts),
         failures=int(failures),
         timestamp=float(collected_at),
+        cell_id=cell_id,
     )
 
 

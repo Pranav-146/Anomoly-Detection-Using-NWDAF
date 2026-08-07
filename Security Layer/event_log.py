@@ -14,11 +14,12 @@ import random
 class WindowEvent:
     """One collection window of authentication activity for one claimed SUPI."""
     supi: str
-    origin: str
+    origin: str  # empty string when no origin is available; never None
     window_index: int
     attempts: int
     failures: int
     timestamp: float  # seconds since simulation start
+    cell_id: str | None = None
 
     @property
     def raw_ratio(self) -> float:
